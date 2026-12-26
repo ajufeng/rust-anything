@@ -21,7 +21,7 @@ pub const KNOWN_DIFFS: &str = "known-diffs.jsonl";
 
 /// The parsed `recorded-from.json` of a crate: `None` when it is missing or not JSON. A UTF-8
 /// byte-order mark (an editor's) is dropped first, as the other saved files are read.
-fn saved_from(crate_dir: &Path) -> Option<Value> {
+pub(crate) fn saved_from(crate_dir: &Path) -> Option<Value> {
     let text = std::fs::read_to_string(crate_dir.join(RECORDED_FROM)).ok()?;
     serde_json::from_str(crate::lang::without_bom(&text)).ok()
 }

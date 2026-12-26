@@ -52,6 +52,7 @@ function fixture(t) {
   return {
     run(env, args = []) {
       const childEnv = { ...process.env, ...env }
+      if (!('TEST_GLIBC' in env)) delete childEnv.TEST_GLIBC
       if (!('RUST_ANYTHING_LIBC' in env)) delete childEnv.RUST_ANYTHING_LIBC
       return spawnSync(process.execPath, ['--require', preload, path.join(main, 'bin/rust-anything.js'), ...args], {
         encoding: 'utf8',
@@ -64,6 +65,7 @@ function fixture(t) {
 test('selects the glibc or musl binary for the host', { skip }, (t) => {
   const { run } = fixture(t)
   const cases = [
+    [{ TEST_PLATFORM: 'linux', TEST_ARCH: 'x64', RUST_ANYTHING_LIBC: 'typo' }, 'linux-x64-musl'],
     [{ TEST_PLATFORM: 'linux', TEST_ARCH: 'x64', TEST_GLIBC: '2.39' }, 'linux-x64'],
     [{ TEST_PLATFORM: 'linux', TEST_ARCH: 'x64' }, 'linux-x64-musl'],
     [{ TEST_PLATFORM: 'linux', TEST_ARCH: 'arm64', TEST_GLIBC: '2.39' }, 'linux-arm64'],
