@@ -1267,6 +1267,9 @@ pub fn save_invocation(crate_dir: &Path, args: &[String], cwd: &Path) -> Result<
         std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
     let mut saved: Value = serde_json::from_str(crate::lang::without_bom(&text))
         .with_context(|| format!("reading {}", path.display()))?;
+    if !saved.is_object() {
+        anyhow::bail!("expected a JSON object in {}", path.display());
+    }
     saved["invocation"] = json!({
         "args": args,
         "cwd": folder_from(crate_dir, cwd),
@@ -3939,6 +3942,18 @@ mod tests {
 #[cfg(test)]
 mod verify_tests {
     use super::*;
+
+    #[test]
+    fn invalid_receipt_types_are_not_overwritten() {
+        let dir = crate::app::temp_dir("invalid-receipt").unwrap();
+        let path = dir.join(RECORDED_FROM);
+        for text in ["\u{feff}[]", "42", "null", "false"] {
+            std::fs::write(&path, text).unwrap();
+            assert!(save_invocation(&dir, &[], &dir).is_err());
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn a_recording_saved_with_a_utf8_bom_is_still_verified() {
